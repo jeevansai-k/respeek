@@ -28,6 +28,9 @@ Startup is the median of 10 starts with warm caches (12 for the maximized window
 in the background varied too much between runs to give a number. A start with empty caches is slower,
 about 1.6 s before these changes, because the GPU driver first has to fill its shader cache.
 
+Read these as a comparison, not as fixed values. Later the same day, with another job keeping the CPU at
+its 99 °C limit, the optimized build took about 390 ms to load the interface and 750 ms to show live data.
+
 ## The five biggest costs, and what was done
 
 1. **Half a second lost at every start with a window that is not maximized.** The window opened before the
