@@ -2,200 +2,264 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="dark light" />
-  <title>Respeek — See everything your computer is doing</title>
-  <meta name="description" content="Respeek is a fluid, glass-clear system monitor for Linux. Live CPU, memory, disks, network, GPUs, fans and batteries, plus apps, processes and services — on a Rust core." />
-  <meta property="og:title" content="Respeek — a fluid system monitor for Linux" />
-  <meta property="og:description" content="Live performance, apps and services in a glass-and-spring interface. Rust core, 60 fps, open source." />
-  <meta property="og:image" content="assets/shots/overview-dark.webp" />
-  <meta name="theme-color" content="#07080d" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Respeek: a system monitor for Linux desktops</title>
+  <meta name="description" content="See what your CPU, memory, disks, network and GPUs are doing, and stop the app or service that is slowing you down. Free and open source." />
+  <link rel="canonical" href="https://jeevansai-k.github.io/respeek/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://jeevansai-k.github.io/respeek/" />
+  <meta property="og:title" content="Respeek: a system monitor for Linux desktops" />
+  <meta property="og:description" content="Live graphs for every device, and control over every app, process and service. Free and open source." />
+  <meta property="og:image" content="https://jeevansai-k.github.io/respeek/assets/share.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#eef0f3" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c0e12" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet" />
+  <link rel="apple-touch-icon" href="assets/icon-256.png" />
+  <link rel="preload" href="assets/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-  <!-- Glass navigation: content scrolls underneath, edge fades in only once scrolled. -->
+  <!-- The icons Respeek itself uses for each device (Lucide, ISC licence). -->
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-disk" viewBox="0 0 24 24"><path d="M10 16h.01M6 16h.01M21.946 12.013H2.054" /><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></symbol>
+    <symbol id="i-net" viewBox="0 0 24 24"><path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0" /></symbol>
+    <symbol id="i-fan" viewBox="0 0 24 24"><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z" /><path d="M12 12v.01" /></symbol>
+  </svg>
+
   <header class="nav" id="nav">
-    <a class="nav-brand" href="#top" aria-label="Respeek home">
-      <img src="assets/icon.svg" alt="" width="28" height="28" />
-      <span>Respeek</span>
-    </a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#film">Film</a>
-      <a href="#features">Features</a>
-      <a href="#design">Design</a>
-      <a href="#performance">Performance</a>
-      <a href="#core">Under the hood</a>
-    </nav>
-    <a class="btn btn-small btn-filled" href="#download">Download</a>
+    <div class="wrap nav-bar">
+      <a class="skip" href="#top">Skip to content</a>
+      <a class="brand" href="#top"><img src="assets/icon.svg" alt="" width="30" height="30" />Respeek</a>
+      <nav class="nav-links" id="nav-links" aria-label="Main">
+        <a href="#demo">Demo</a>
+        <a href="#devices">Devices</a>
+        <a href="#processes">Processes</a>
+        <a href="#performance">Performance</a>
+        <a href="#questions">Questions</a>
+        <a class="menu-only" href="#install">Install</a>
+        <a href="https://github.com/jeevansai-k/respeek">GitHub</a>
+      </nav>
+      <a class="btn btn-primary nav-cta" href="#install">Download for Linux</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+      </button>
+    </div>
   </header>
 
   <main id="top">
-    <!-- HERO -->
     <section class="hero">
-      <div class="hero-glow" aria-hidden="true"></div>
-      <img class="hero-icon reveal" src="assets/icon.svg" alt="Respeek app icon" width="132" height="132" />
-      <h1 class="hero-title reveal" style="--d: 60ms">Respeek</h1>
-      <p class="hero-lede reveal" style="--d: 120ms">See everything your computer is doing.<br /><span class="grad">Beautifully.</span></p>
-      <p class="hero-sub reveal" style="--d: 180ms">A fluid, glass-clear system monitor for Linux. CPU, memory, disks, network, GPUs, fans and batteries — plus every app, process and service — in an interface that moves like it means it.</p>
-      <div class="hero-cta reveal" style="--d: 240ms">
-        <a class="btn btn-filled" href="#download">Download for Linux</a>
-        <a class="btn btn-glass" href="https://github.com/jeevansai-k/respeek">View on GitHub <span aria-hidden="true">→</span></a>
-      </div>
-      <p class="hero-meta reveal" style="--d: 300ms">Free and open source · GPL-3.0 · .deb and AppImage</p>
-
-      <div class="stage" id="hero-stage">
-        <figure class="window-frame" id="hero-window">
+      <div class="wrap">
+        <div class="hero-text">
+          <a class="notice" href="https://github.com/jeevansai-k/respeek/releases/tag/v0.1.1"><b>0.1.1 is out</b> See what changed</a>
+          <h1>System monitor for&nbsp;Linux desktops</h1>
+          <p class="lead">See what your CPU, memory, disks, network and GPUs are doing, and stop the app or service that is slowing you down. Free, open source, and nothing leaves your machine.</p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="#install">Download for Linux</a>
+            <a class="btn btn-secondary" href="#demo">Try the live demo</a>
+          </div>
+        </div>
+        <div class="stage">
+          <svg class="pulse" viewBox="0 0 1280 400" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M0 214 C22 214 28 196 44 196 S66 240 82 240 S104 150 120 150 S140 262 156 262 S178 206 196 206 S220 222 240 222 S270 188 290 188 S316 236 336 236 S360 120 380 120 S404 290 424 290 S450 200 470 200 S500 214 524 214 S560 180 584 180 S612 246 636 246 S664 140 688 140 S714 270 738 270 S766 196 790 196 S822 224 846 224 S876 172 900 172 S928 250 952 250 S978 110 1002 110 S1026 296 1050 296 S1076 190 1100 190 S1130 226 1154 226 S1184 168 1208 168 S1240 212 1280 212" />
+          </svg>
           <picture>
-            <source srcset="assets/shots/overview-light.webp" media="(prefers-color-scheme: light)" />
-            <img src="assets/shots/overview-dark.webp" alt="Respeek Overview: live graphs for CPU, memory, disk, Wi‑Fi, GPU, fan and battery" width="1440" height="900" fetchpriority="high" />
+            <source srcset="assets/shots/overview-dark.webp" media="(prefers-color-scheme: dark)" />
+            <img class="window" src="assets/shots/overview-light.webp" width="2160" height="1350" alt="Respeek's overview: live graphs for CPU, memory, disk, Wi-Fi, GPU, fan and battery" fetchpriority="high" />
           </picture>
-        </figure>
-      </div>
-    </section>
-
-    <!-- LAUNCH VIDEO -->
-    <section class="section film" id="film">
-      <div class="film-frame reveal">
-        <video src="assets/respeek-launch.mp4" poster="assets/respeek-launch-poster.jpg" controls playsinline preload="metadata"></video>
-      </div>
-    </section>
-
-    <!-- STATS -->
-    <section class="stats" id="performance">
-      <div class="stat reveal"><span class="stat-num" data-count="60">60</span><span class="stat-unit">fps</span><p>Page transitions measured frame-by-frame in the real window.</p></div>
-      <div class="stat reveal" style="--d: 80ms"><span class="stat-num">≈1</span><span class="stat-unit">%</span><p>CPU for the Rust shell at idle, measured on a 1-second refresh.</p></div>
-      <div class="stat reveal" style="--d: 160ms"><span class="stat-num" data-count="100">100</span><span class="stat-unit">%</span><p>Of the logic in Rust. The interface only draws what the core sends.</p></div>
-      <div class="stat reveal" style="--d: 240ms"><span class="stat-num" data-count="0">0</span><span class="stat-unit">telemetry</span><p>Nothing leaves your machine. Ever.</p></div>
-    </section>
-
-    <!-- FEATURES BENTO -->
-    <section class="section" id="features">
-      <header class="section-head reveal">
-        <p class="eyebrow">Everything, at a glance</p>
-        <h2>Your whole machine.<br />One calm window.</h2>
-      </header>
-
-      <div class="bento">
-        <article class="tile tile-wide reveal">
-          <div class="tile-copy">
-            <h3>Performance that breathes.</h3>
-            <p>Graphs glide between samples on the GPU instead of ticking. Overall or per‑core CPU, kernel time, clocks, caches, temperatures and power draw.</p>
-          </div>
-          <img loading="lazy" src="assets/shots/cpu-dark.webp" alt="CPU page with per-core graphs" />
-        </article>
-
-        <article class="tile reveal" style="--d: 60ms">
-          <div class="tile-copy">
-            <h3>Every app. Every process.</h3>
-            <p>Apps grouped with their processes, heat-tinted columns, instant search, and a floating action bar to suspend, resume or quit.</p>
-          </div>
-          <img loading="lazy" src="assets/shots/apps-dark.webp" alt="Apps and processes table" />
-        </article>
-
-        <article class="tile reveal" style="--d: 120ms">
-          <div class="tile-copy">
-            <h3>Services, tamed.</h3>
-            <p>Start, stop, restart, enable or disable systemd services — and read their logs — without a terminal.</p>
-          </div>
-          <img loading="lazy" src="assets/shots/services-light.webp" alt="Services list" />
-        </article>
-
-        <article class="tile reveal">
-          <div class="tile-copy">
-            <h3>Memory, explained.</h3>
-            <p>See what's in use, modified, on standby and free — and which modules sit in which slots.</p>
-          </div>
-          <img loading="lazy" src="assets/shots/memory-light.webp" alt="Memory composition" />
-        </article>
-
-        <article class="tile reveal" style="--d: 60ms">
-          <div class="tile-copy">
-            <h3>GPUs, all of them.</h3>
-            <p>Integrated and discrete. Utilization, VRAM, encoders, clocks, power, PCIe link and API versions.</p>
-          </div>
-          <img loading="lazy" src="assets/shots/gpu-dark.webp" alt="GPU page" />
-        </article>
-
-        <article class="tile tile-wide reveal">
-          <div class="tile-copy">
-            <h3>Yours to arrange.</h3>
-            <p>Light or dark, six accents, reduce transparency, units in bits or bytes, base 2 or 10. Drag devices to reorder the sidebar.</p>
-          </div>
-          <img loading="lazy" src="assets/shots/preferences-dark.webp" alt="Preferences sheet" />
-        </article>
-      </div>
-    </section>
-
-    <!-- DESIGN: draggable light/dark comparison -->
-    <section class="section" id="design">
-      <header class="section-head reveal">
-        <p class="eyebrow">Designed to disappear</p>
-        <h2>Glass, springs,<br />and nothing in the way.</h2>
-        <p class="section-sub">Translucent materials over a soft colour field that follows the device you're looking at. Critically damped springs everywhere. Drag the divider — it follows your hand, carries your momentum, and resists at the edges.</p>
-      </header>
-
-      <div class="compare reveal" id="compare" style="--pos: 50%">
-        <img class="compare-img compare-dark" src="assets/shots/overview-dark.webp" alt="Respeek in dark mode" draggable="false" />
-        <img class="compare-img compare-light" src="assets/shots/overview-light.webp" alt="Respeek in light mode" draggable="false" />
-        <div class="compare-handle" role="slider" tabindex="0" aria-label="Compare light and dark appearance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-          <span class="compare-grip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l-5 6 5 6M15 6l5 6-5 6" /></svg></span>
         </div>
-        <span class="compare-label left">Light</span>
-        <span class="compare-label right">Dark</span>
-      </div>
-
-      <div class="principles">
-        <div class="principle reveal"><h4>Responds on press</h4><p>Feedback starts on pointer-down. Nothing waits for a click to finish.</p></div>
-        <div class="principle reveal" style="--d: 60ms"><h4>Interruptible</h4><p>Every transition can be redirected mid-flight. Pages rise; the old one simply fades.</p></div>
-        <div class="principle reveal" style="--d: 120ms"><h4>Honest materials</h4><p>Blur only where layers truly overlap. Solid fallbacks when you ask for less transparency.</p></div>
-        <div class="principle reveal" style="--d: 180ms"><h4>Accessible motion</h4><p>Reduced motion swaps slides for cross-fades. High contrast gets real borders.</p></div>
       </div>
     </section>
 
-    <!-- CORE -->
-    <section class="section" id="core">
-      <header class="section-head reveal">
-        <p class="eyebrow">Under the hood</p>
-        <h2>A Rust core you can trust.</h2>
-        <p class="section-sub">Respeek pairs a battle-tested Rust gatherer with a single Rust core that makes every decision — sorting, search, units, the app tree. The interface just renders.</p>
-      </header>
-      <ol class="pipeline">
-        <li class="reveal"><span class="pipe-tag">Gatherer</span><h4>Magpie</h4><p>Reads /proc, sysfs, udisks, NVML and systemd. Smart polling: expensive sensors back off when they're off-screen.</p></li>
-        <li class="reveal" style="--d: 80ms"><span class="pipe-tag">Core</span><h4>respeek-core</h4><p>Sampler, history, formatting, the app/process tree, search and sort — tested and typed.</p></li>
-        <li class="reveal" style="--d: 160ms"><span class="pipe-tag">Shell</span><h4>Tauri 2</h4><p>A thin bridge. Commands run off the UI thread; snapshots stream over one channel.</p></li>
-        <li class="reveal" style="--d: 240ms"><span class="pipe-tag">Interface</span><h4>React + Motion</h4><p>Glass, springs and GPU-slid canvases. No data processing, ever.</p></li>
-      </ol>
-    </section>
-
-    <!-- DOWNLOAD -->
-    <section class="section download" id="download">
-      <div class="download-card reveal">
-        <img src="assets/icon.svg" alt="" width="96" height="96" />
-        <h2>Get Respeek.</h2>
-        <p class="section-sub">.deb for Ubuntu, Pop!_OS and Debian · AppImage for any x86-64 Linux.</p>
-        <div class="hero-cta">
-          <a class="btn btn-filled" href="https://github.com/jeevansai-k/respeek/releases/latest">Download .deb</a>
-          <a class="btn btn-glass" href="https://github.com/jeevansai-k/respeek/releases/latest">Download AppImage</a>
+    <section id="demo">
+      <div class="wrap">
+        <div class="head">
+          <h2>Try Respeek in your browser</h2>
+          <p>This is the app's own interface, running on sample readings. Open a device, search the processes, or switch the theme in Preferences.</p>
         </div>
-        <div class="code-block">
-          <div class="code-head"><span>Build from source</span><button class="copy" data-copy="#src-cmd" type="button">Copy</button></div>
-<pre id="src-cmd"><code>git clone --recursive https://github.com/jeevansai-k/respeek
-cd respeek && npm install
-./scripts/build-magpie.sh
-cargo tauri build</code></pre>
+        <div class="demo" id="demo-frame" data-src="demo/index.html">
+          <picture>
+            <source srcset="assets/shots/apps-dark.webp" media="(prefers-color-scheme: dark)" />
+            <img src="assets/shots/overview-light.webp" width="2160" height="1350" loading="lazy" alt="The Respeek window" />
+          </picture>
+        </div>
+      </div>
+    </section>
+
+    <section id="devices">
+      <div class="wrap">
+        <div class="split">
+          <div class="split-text">
+            <h2>A page for every device</h2>
+            <p>Respeek finds the hardware in your machine and gives each part its own live graphs and details.</p>
+            <h3>CPU, core by core</h3>
+            <p>See the whole processor or one graph per core, with kernel time, clock speed, temperature and power draw.</p>
+          </div>
+          <div class="shot">
+            <picture>
+              <source srcset="assets/shots/cpu-dark-part.webp" media="(prefers-color-scheme: dark)" />
+              <img src="assets/shots/cpu-light-part.webp" width="1768" height="1240" loading="lazy" alt="The CPU page: a utilization graph, live figures, and a small graph for each core" />
+            </picture>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="more-devices" aria-label="More devices">
+      <div class="wrap">
+        <div class="pair">
+          <article class="card">
+            <div class="shot">
+              <picture>
+                <source srcset="assets/shots/memory-dark-part.webp" media="(prefers-color-scheme: dark)" />
+                <img src="assets/shots/memory-light-part.webp" width="1768" height="1022" loading="lazy" alt="The memory page with memory in use, available, cached and swap" />
+              </picture>
+            </div>
+            <h3>Memory and swap</h3>
+            <p>What is in use, modified, on standby and free, and which modules sit in which slots.</p>
+          </article>
+          <article class="card">
+            <div class="shot">
+              <picture>
+                <source srcset="assets/shots/gpu-dark-part.webp" media="(prefers-color-scheme: dark)" />
+                <img src="assets/shots/gpu-light-part.webp" width="1768" height="1022" loading="lazy" alt="The GPU page with load, video memory, clock speed and temperature" />
+              </picture>
+            </div>
+            <h3>Integrated and dedicated GPUs</h3>
+            <p>Load, video memory, encoders, clocks and power for every graphics card, Intel, AMD or NVIDIA.</p>
+          </article>
+        </div>
+        <ul class="trio">
+          <li><span class="glyph" style="--g: var(--disk)"><svg><use href="#i-disk" /></svg></span><div><h3>Disks</h3><p>Transfer rates, partitions, drive health and safe eject.</p></div></li>
+          <li><span class="glyph" style="--g: var(--net)"><svg><use href="#i-net" /></svg></span><div><h3>Network</h3><p>Wi-Fi, Ethernet and VPN traffic, signal and addresses.</p></div></li>
+          <li><span class="glyph" style="--g: var(--fan)"><svg><use href="#i-fan" /></svg></span><div><h3>Fans and battery</h3><p>Fan speed, charge level and the time you have left.</p></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="processes" class="band">
+      <div class="wrap">
+        <div class="tabs-head">
+          <h2>Stop the app that slows you down</h2>
+          <div class="tabs" role="tablist" aria-label="What to manage">
+            <button role="tab" id="tab-apps" aria-controls="panel-apps" aria-selected="true" type="button">Apps</button>
+            <button role="tab" id="tab-services" aria-controls="panel-services" aria-selected="false" tabindex="-1" type="button">Services</button>
+          </div>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-apps" aria-labelledby="tab-apps">
+          <p>Apps are grouped with their processes and shaded by how much they use. Search or sort to find the culprit, then suspend it, quit it or force it to quit.</p>
+          <div class="shot"><img src="assets/shots/apps-dark.webp" width="2160" height="1350" loading="lazy" alt="The Apps page with Firefox selected and buttons to suspend or quit it" /></div>
+        </div>
+        <div class="panel" role="tabpanel" id="panel-services" aria-labelledby="tab-services" hidden>
+          <p>Start, stop, restart, enable or disable systemd services, for the system or for your user, and read their logs without opening a terminal.</p>
+          <div class="shot"><img src="assets/shots/services-dark.webp" width="2160" height="1350" loading="lazy" alt="The Services page with a failed printing service selected and buttons to start or restart it" /></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="performance">
+      <div class="wrap">
+        <div class="head">
+          <h2>What Respeek costs to run</h2>
+          <p>A monitor should not be the thing using your CPU. A small Rust collector reads the system once a second, a Rust core works out every number, and the window only draws the result.</p>
+        </div>
+        <div class="flow" id="flow">
+          <ul class="flow-sources" aria-label="Where the readings come from">
+            <li>/proc</li><li>sysfs</li><li>systemd</li><li>udisks2</li><li>UPower</li><li>NVML</li>
+          </ul>
+          <svg class="flow-in" viewBox="0 0 120 264" preserveAspectRatio="none" aria-hidden="true">
+            <g id="feeds"><path d="M0 22 C70 22 50 132 120 132" /><path d="M0 66 C70 66 50 132 120 132" /><path d="M0 110 C70 110 50 132 120 132" /><path d="M0 154 C70 154 50 132 120 132" /><path d="M0 198 C70 198 50 132 120 132" /><path d="M0 242 C70 242 50 132 120 132" /></g>
+            <use class="feed" href="#feeds" />
+          </svg>
+          <div class="node"><b>Magpie</b><span>Collects readings</span></div>
+          <i class="wire" aria-hidden="true"></i>
+          <div class="node"><b>respeek-core</b><span>Sorts, searches, formats</span></div>
+          <i class="wire" aria-hidden="true"></i>
+          <div class="node node-window"><img src="assets/icon.svg" alt="" width="40" height="40" /><b>The window</b><span>Draws the result</span></div>
+        </div>
+        <dl class="figures" id="figures">
+          <div><dt>to load the interface after you open it</dt><dd data-roll>0.3 s</dd></div>
+          <div><dt>of one CPU core with the window in the background</dt><dd data-roll>8%</dd></div>
+          <div><dt>to download as a .deb package</dt><dd data-roll>10 MB</dd></div>
+        </dl>
+        <p class="note">Measured on a Core i7-13650HX laptop with one update a second. <a href="https://github.com/jeevansai-k/respeek/blob/main/PERF_REPORT.md">Read the performance report</a></p>
+      </div>
+    </section>
+
+    <section id="film">
+      <div class="wrap">
+        <div class="head">
+          <h2>The launch film</h2>
+          <p>Respeek in 20 seconds, with sound.</p>
+        </div>
+        <video class="film" src="assets/respeek-launch.mp4" poster="assets/respeek-launch-poster.jpg" width="1920" height="1080" controls playsinline preload="none"></video>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="head">
+          <h2>Install Respeek <span class="num">0.1.1</span></h2>
+          <p>For 64-bit Intel and AMD computers running Ubuntu 24.04, Debian 13, Fedora 40 or anything newer.</p>
+        </div>
+        <div class="pair">
+          <article class="card install">
+            <h3>Ubuntu, Debian and Pop!_OS</h3>
+            <p>Download the package, then install it from the folder it landed in. Respeek appears in your app menu.</p>
+            <div class="code"><pre id="cmd-deb"><code>sudo apt install ./Respeek_0.1.1_amd64.deb</code></pre><button class="copy" type="button" data-copy="cmd-deb">Copy</button></div>
+            <a class="btn btn-primary" href="https://github.com/jeevansai-k/respeek/releases/download/v0.1.1/Respeek_0.1.1_amd64.deb">Download the .deb</a>
+          </article>
+          <article class="card install">
+            <h3>Fedora, Arch and the rest</h3>
+            <p>The AppImage is a single 90 MB file that runs without installing. Make it executable, then open it.</p>
+            <div class="code"><pre id="cmd-app"><code>chmod +x Respeek_0.1.1_amd64.AppImage
+./Respeek_0.1.1_amd64.AppImage</code></pre><button class="copy" type="button" data-copy="cmd-app">Copy</button></div>
+            <a class="btn btn-secondary" href="https://github.com/jeevansai-k/respeek/releases/download/v0.1.1/Respeek_0.1.1_amd64.AppImage">Download the AppImage</a>
+          </article>
+        </div>
+        <div class="source">
+          <div><h3>Build it yourself</h3><p>You need Rust, Node 22 and the libraries listed in the <a href="https://github.com/jeevansai-k/respeek#-build-from-source">build guide</a>.</p></div>
+          <div class="code"><pre id="cmd-src"><code>git clone --recursive https://github.com/jeevansai-k/respeek
+cd respeek &amp;&amp; npm ci &amp;&amp; ./scripts/build-magpie.sh
+npm run tauri build</code></pre><button class="copy" type="button" data-copy="cmd-src">Copy</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="questions">
+      <div class="wrap">
+        <div class="head"><h2>Questions about Respeek</h2></div>
+        <div class="faq">
+          <div><h3>Does it send anything over the network?</h3><p>No. It has no telemetry, no account and no update check. Your readings stay on your machine.</p></div>
+          <div><h3>Does it run on Wayland and X11?</h3><p>Yes, on both. If the window stays blank, which mostly happens on Wayland with only an NVIDIA card, start it with <code>WEBKIT_DISABLE_DMABUF_RENDERER=1</code>.</p></div>
+          <div><h3>Why is network use empty for each app?</h3><p>Linux only shows it to programs with extra rights. Open Preferences, then Apps &amp; Services, and run the one-time setup.</p></div>
+          <div><h3>Is there an ARM or Flatpak version?</h3><p>Not yet. Both are on the roadmap. Today's downloads are for x86-64 only.</p></div>
+          <div><h3>Can I change how it looks?</h3><p>Light, dark or your system's theme, six accent colours, and a switch that turns off transparency. It also follows your reduced-motion setting.</p></div>
+          <div><h3>How do I report a bug?</h3><p>Run <code>respeek --check</code> and paste what it prints into <a href="https://github.com/jeevansai-k/respeek/issues/new">a new issue</a>. It lists what Respeek found on your machine.</p></div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="footer-brand"><img src="assets/icon.svg" alt="" width="22" height="22" /> Respeek</div>
-    <p>Free software under the GNU GPL v3 or later.</p>
-    <p><a href="https://github.com/jeevansai-k/respeek">GitHub</a> · <a href="https://github.com/jeevansai-k/respeek/releases">Releases</a> · <a href="https://github.com/jeevansai-k/respeek/issues">Issues</a></p>
+  <footer class="closing">
+    <div class="wrap">
+      <div class="close">
+        <h2>Respeek is free, and the code is open.</h2>
+        <a class="btn btn-primary" href="#install">Download for Linux</a>
+      </div>
+      <p class="wordmark" aria-hidden="true">Respeek</p>
+      <div class="foot">
+        <ul>
+          <li><a href="https://github.com/jeevansai-k/respeek">Source code</a></li>
+          <li><a href="https://github.com/jeevansai-k/respeek/releases">All releases</a></li>
+          <li><a href="https://github.com/jeevansai-k/respeek/blob/main/TROUBLESHOOTING.md">Troubleshooting</a></li>
+          <li><a href="https://github.com/jeevansai-k/respeek/issues">Issues</a></li>
+        </ul>
+        <p>Free software under the <a href="https://github.com/jeevansai-k/respeek/blob/main/COPYING">GNU GPL</a>, version 3 or later.</p>
+      </div>
+    </div>
   </footer>
 
   <script src="main.js" defer></script>

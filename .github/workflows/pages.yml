@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["site/**", "media/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "media/**", "ui/**", "package-lock.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Build the live demo (the app's interface with sample readings)
+        run: npm ci && npm run site:demo
       - name: Bundle launch video into the site
         run: |
           cp media/respeek-launch.mp4 site/assets/respeek-launch.mp4

@@ -47,7 +47,7 @@ export async function openTab(port = 9333) {
       return r.result.value;
     },
     async shot(path, opts = {}) {
-      const r = await send("Page.captureScreenshot", { format: opts.format ?? "png", quality: opts.quality, captureBeyondViewport: false });
+      const r = await send("Page.captureScreenshot", { format: opts.format ?? "png", quality: opts.quality, clip: opts.clip, captureBeyondViewport: false });
       const fs = await import("node:fs");
       fs.writeFileSync(path, Buffer.from(r.data, "base64"));
     },

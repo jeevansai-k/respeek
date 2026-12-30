@@ -19,6 +19,32 @@ async function scene(name, dark, setup) {
   console.log("captured", name);
 }
 
+// Cards on the website show one part of the window, without the sidebar, in both colour schemes.
+async function part(name, setup, height) {
+  for (const dark of [true, false]) {
+    await tab.viewport(1180, 860, 2, dark);
+    await tab.goto("http://localhost:1420/");
+    await sleep(1500);
+    await setup();
+    await settle();
+    const clip = { x: 280, y: 52, width: 884, height, scale: 1 };
+    await tab.shot(`${out}/${name}-${dark ? "dark" : "light"}.png`, { clip });
+    console.log("captured", name, dark ? "dark" : "light");
+  }
+}
+
+await part("part-cpu", async () => {
+  await click("CPU");
+  await sleep(500);
+  await tab.eval(`document.querySelector('.segmented [title="Per core"]')?.click()`);
+}, 620);
+await part("part-memory", () => click("Memory"), 620);
+await part("part-gpu", () => click("GPU 0"), 620);
+await scene("services-dark", true, async () => {
+  await click("Services");
+  await sleep(900);
+  await tab.eval(`(() => { const r = document.querySelectorAll('.t-row')[2]; r?.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); })()`);
+});
 await scene("overview-dark", true, () => click("Overview"));
 await scene("overview-light", false, () => click("Overview"));
 await scene("cpu-dark", true, async () => {
