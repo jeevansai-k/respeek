@@ -9,6 +9,7 @@
  */
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
 macro_rules! g_critical {
@@ -83,7 +84,15 @@ pub fn set_fatal_handler(handler: impl Fn(&str) + Send + Sync + 'static) {
     let _ = FATAL_HANDLER.set(Box::new(handler));
 }
 
+static FATAL_RAISED: AtomicBool = AtomicBool::new(false);
+
+/// Whether `show_error_dialog_and_exit` is already running on some thread.
+pub fn fatal_error_raised() -> bool {
+    FATAL_RAISED.load(Ordering::Relaxed)
+}
+
 pub fn show_error_dialog_and_exit(message: &str) -> ! {
+    FATAL_RAISED.store(true, Ordering::Relaxed);
     log::error!(target: "Respeek::Gatherer", "Fatal: {message}");
     if let Some(handler) = FATAL_HANDLER.get() {
         handler(message);

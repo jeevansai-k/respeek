@@ -1,15 +1,15 @@
 // Respeek — Tauri shell. Thin bridge between the web UI and `respeek-core`.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::sync::atomic::{AtomicBool, Ordering};
+mod startup;
+
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use respeek_core::details::EjectFailure;
 use respeek_core::model::{AboutSystem, ProcessDetails, ServiceDetails, SmartView};
 use respeek_core::{Engine, Page, ServiceAction, SetupScriptState, Settings, Signal, Snapshot, TableId};
 use tauri::ipc::Channel;
-use tauri::{Emitter, Manager, State, WindowEvent};
+use tauri::{Manager, State, WindowEvent};
 
 type Subscriber = Arc<Mutex<Option<Channel<Snapshot>>>>;
 
@@ -18,10 +18,9 @@ struct AppState {
     subscriber: Subscriber,
 }
 
-static QUIT_REQUESTED: AtomicBool = AtomicBool::new(false);
-
 #[tauri::command]
 async fn subscribe(state: State<'_, AppState>, on_snapshot: Channel<Snapshot>) -> Result<Snapshot, String> {
+    startup::ui_connected();
     *state.subscriber.lock().unwrap_or_else(|e| e.into_inner()) = Some(on_snapshot);
     Ok(state.engine.snapshot())
 }
@@ -171,9 +170,25 @@ async fn ui_log(line: String) -> Result<(), String> {
     Ok(())
 }
 
+/// The UI painted its first real sample.
+#[tauri::command]
+async fn ui_ready(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    if startup::ui_ready() {
+        state.engine.shutdown();
+        app.exit(0);
+    }
+    Ok(())
+}
+
+/// A fatal error raised before the UI was listening for the `fatal` event.
+#[tauri::command]
+async fn fatal_error() -> Result<Option<String>, String> {
+    Ok(startup::fatal_error())
+}
+
 #[tauri::command]
 fn quit(app: tauri::AppHandle, state: State<'_, AppState>) {
-    QUIT_REQUESTED.store(true, Ordering::Relaxed);
+    startup::request_quit();
     state.engine.shutdown();
     app.exit(0);
 }
@@ -207,6 +222,7 @@ pub fn run() {
     // frame through the CPU and makes glass/animation noticeably more expensive.
 
     locate_hw_db();
+    startup::begin();
 
     let subscriber: Subscriber = Arc::new(Mutex::new(None));
     let sink_sub = subscriber.clone();
@@ -218,20 +234,10 @@ pub fn run() {
 
     let initial = engine.settings();
 
-    tauri::Builder::default()
+    let result = tauri::Builder::default()
         .manage(AppState { engine: engine.clone(), subscriber })
         .setup(move |app| {
-            let handle = app.handle().clone();
-            respeek_core::magpie::set_fatal_handler(move |msg| {
-                let _ = handle.emit("fatal", msg.to_owned());
-                // Give the UI a chance to show the error; it calls `quit` when dismissed.
-                for _ in 0..600 {
-                    if QUIT_REQUESTED.load(Ordering::Relaxed) {
-                        break;
-                    }
-                    std::thread::sleep(Duration::from_millis(100));
-                }
-            });
+            startup::attach(app.handle().clone());
 
             if let Some(win) = app.get_webview_window("main") {
                 // Window icon for X11/XWayland task bars (Wayland docks use the .desktop entry
@@ -303,8 +309,13 @@ pub fn run() {
             setup_script_open,
             finish_first_run,
             quit,
+            fatal_error,
+            ui_ready,
             ui_log,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Respeek");
+        .run(tauri::generate_context!());
+    if let Err(e) = result {
+        eprintln!("respeek: could not open the window: {e}");
+        std::process::exit(1);
+    }
 }

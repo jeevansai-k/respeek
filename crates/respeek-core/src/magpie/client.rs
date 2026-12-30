@@ -20,7 +20,7 @@
 
 use std::num::NonZeroU32;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use std::{collections::HashMap, sync::Arc};
 
 use arrayvec::ArrayString;
@@ -89,6 +89,18 @@ type ServicesResponse = services_response::Response;
 type ScriptResponse = script_response::Response;
 
 const ENV_MC_DEBUG_MAGPIE_PROCESS_SOCK: &str = "MC_DEBUG_MAGPIE_PROCESS_SOCK";
+
+/// How long startup keeps trying to connect to Magpie. A single try can block for ten seconds when
+/// Magpie accepts the connection but is stuck.
+const CONNECT_DEADLINE: Duration = Duration::from_secs(15);
+/// Startup gives Magpie `FIRST_ANSWER_TRIES` × this long to answer its very first request.
+const FIRST_ANSWER_TIMEOUT: Duration = Duration::from_secs(7);
+const FIRST_ANSWER_TRIES: usize = 3;
+/// nng takes the timeout as an `i32` of milliseconds; this is its "wait as long as it takes".
+const NO_TIMEOUT: Duration = Duration::from_millis(i32::MAX as u64);
+/// This many exits within `CRASH_WINDOW` means that restarting Magpie again will not help.
+const MAX_CRASHES: usize = 5;
+const CRASH_WINDOW: Duration = Duration::from_secs(10);
 
 macro_rules! parse_response {
     ($response: ident, $body_kind: path, $response_kind_ok: path, $response_kind_err: path, $do: expr) => {{
@@ -501,14 +513,16 @@ impl Client {
                                 &e
                             );
                             show_error_dialog_and_exit(&format!(
-                                "Failed to spawn Magpie process: {}",
-                                e
+                                "Respeek could not start its data collector, {}: {e}. Reinstall \
+                                 Respeek, or set {ENV_MAGPIE_PATH} to a working respeek-magpie.",
+                                magpie_executable(),
                             ));
                         }
                     }
                 }
 
                 let mut child = spawn_child(&socket_addr);
+                let mut crashes: Vec<Instant> = Vec::new();
 
                 while !stop_requested.load(Ordering::Relaxed) {
                     match child.try_wait() {
@@ -521,6 +535,15 @@ impl Client {
                                     "Magpie process exited unexpectedly: {}. Restarting...",
                                     exit_status
                                 );
+                                crashes.retain(|t| t.elapsed() < CRASH_WINDOW);
+                                crashes.push(Instant::now());
+                                if crashes.len() >= MAX_CRASHES {
+                                    show_error_dialog_and_exit(&format!(
+                                        "Respeek's data collector, {}, keeps stopping ({exit_status}). \
+                                         Run it in a terminal to see why.",
+                                        magpie_executable(),
+                                    ));
+                                }
                                 std::mem::swap(&mut child, &mut spawn_child(&socket_addr));
                             }
                         }
@@ -552,20 +575,49 @@ impl Client {
         }
 
         const START_WAIT_TIME_MS: u64 = 300;
-        const RETRY_COUNT: i32 = 50;
 
         // Let the child process start up
-        for _ in 0..RETRY_COUNT {
+        let started = Instant::now();
+        while started.elapsed() < CONNECT_DEADLINE {
+            // The thread above already gave up on Magpie and is about to end the process.
+            while fatal_error_raised() {
+                std::thread::park();
+            }
             std::thread::sleep(Duration::from_millis(START_WAIT_TIME_MS / 2));
 
             if connect_socket(&mut *self.socket.lock().unwrap_or_else(|e| e.into_inner()), &self.socket_addr) {
+                self.wait_for_first_answer();
                 return;
             }
 
             std::thread::sleep(Duration::from_millis(START_WAIT_TIME_MS / 2));
         }
 
-        show_error_dialog_and_exit("Failed to connect to Gatherer socket");
+        show_error_dialog_and_exit(
+            "Respeek started its data collector, Magpie, but it does not respond.",
+        );
+    }
+
+    /// A collector that accepts the connection but never answers would leave the window empty for
+    /// good, so the first request, and only that one, has a deadline.
+    fn wait_for_first_answer(&self) {
+        let mut socket = self.socket.lock().unwrap_or_else(|e| e.into_inner());
+        let answered = (0..FIRST_ANSWER_TRIES).any(|_| {
+            let _ = socket.set_opt(nng_c::options::RecvTimeout(FIRST_ANSWER_TIMEOUT));
+            make_request(
+                ipc::req_get_memory(memory_request::Kind::Memory),
+                &mut socket,
+                self.socket_addr.as_ref(),
+            )
+            .is_some()
+        });
+        if !answered {
+            show_error_dialog_and_exit(&format!(
+                "Respeek's data collector, Magpie, is running but did not answer within {} seconds.",
+                FIRST_ANSWER_TIMEOUT.as_secs() * FIRST_ANSWER_TRIES as u64,
+            ));
+        }
+        let _ = socket.set_opt(nng_c::options::RecvTimeout(NO_TIMEOUT));
     }
 
     pub fn stop(&self) {

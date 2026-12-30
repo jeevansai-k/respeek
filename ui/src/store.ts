@@ -39,7 +39,8 @@ export const useUi = create<UiStore>((set) => ({
   justExpanded: null,
   toast: null,
   setSnap: (snap) => set({ snap, receivedAt: performance.now() }),
-  openSheet: (sheet) => set({ sheet }),
+  // Nothing may cover a fatal error: the app is about to quit.
+  openSheet: (sheet) => set((s) => (s.sheet?.kind === "fatal" ? s : { sheet })),
   closeSheet: () => set({ sheet: null }),
   toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
   markExpanded: (key) => set({ justExpanded: { key, at: performance.now() } }),

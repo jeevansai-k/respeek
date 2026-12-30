@@ -125,11 +125,21 @@ export default function App() {
   useEffect(() => {
     api.subscribe(setSnap).then(setSnap);
     if (isTauri) {
-      import("@tauri-apps/api/event").then(({ listen }) =>
-        listen<string>("fatal", (e) => useUi.getState().openSheet({ kind: "fatal", message: e.payload })),
-      );
+      const showFatal = (message: string) => useUi.getState().openSheet({ kind: "fatal", message });
+      import("@tauri-apps/api/event")
+        .then(({ listen }) => listen<string>("fatal", (e) => showFatal(e.payload)))
+        // The collector can fail before this listener exists, so ask once as well.
+        .then(() => api.fatalError())
+        .then((message) => message && showFatal(message));
     }
   }, [setSnap]);
+
+  // Tell the shell once the first real sample is on screen (startup timing and the smoke test).
+  const hasData = (snap?.seq ?? 0) > 0;
+  useEffect(() => {
+    if (!isTauri || !hasData) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => api.uiReady()));
+  }, [hasData]);
 
   // Theme, accent and transparency preferences → <html> attributes.
   useEffect(() => {

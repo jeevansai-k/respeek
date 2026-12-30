@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -206,10 +206,34 @@ impl Settings {
     }
 
     pub fn load() -> Self {
-        let mut s: Settings = std::fs::read_to_string(Self::path())
-            .ok()
-            .and_then(|t| toml::from_str(&t).ok())
-            .unwrap_or_default();
+        Self::load_from(&Self::path())
+    }
+
+    pub fn parse(text: &str) -> Result<Self, String> {
+        toml::from_str(text).map_err(|e| e.to_string())
+    }
+
+    /// Unusable settings never stop the app: it starts with the defaults. The next save would
+    /// overwrite the file, so a copy of it is kept next to it as `settings.toml.bad`.
+    fn load_from(path: &Path) -> Self {
+        let mut s: Settings = match std::fs::read_to_string(path) {
+            Ok(text) => Self::parse(&text).unwrap_or_else(|e| {
+                let kept = path.with_extension("toml.bad");
+                let _ = std::fs::copy(path, &kept);
+                log::error!(
+                    "{} is not valid, so the default settings are used. The old file is kept as {}. {e}",
+                    path.display(),
+                    kept.display(),
+                );
+                Self::default()
+            }),
+            Err(e) => {
+                if e.kind() != std::io::ErrorKind::NotFound {
+                    log::error!("cannot read {}, so the default settings are used: {e}", path.display());
+                }
+                Self::default()
+            }
+        };
         s.sanitize();
         s
     }
@@ -247,6 +271,19 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn broken_file_falls_back_to_defaults_and_is_kept() {
+        let dir = std::env::temp_dir().join(format!("respeek-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.toml");
+        assert_eq!(Settings::load_from(&path), Settings::default(), "a missing file is fine");
+        std::fs::write(&path, "accent = [broken").unwrap();
+        assert_eq!(Settings::load_from(&path), Settings::default());
+        let kept = std::fs::read_to_string(dir.join("settings.toml.bad")).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(kept, "accent = [broken");
+    }
 
     #[test]
     fn round_trips_and_patches() {

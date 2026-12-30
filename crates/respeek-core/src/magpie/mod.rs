@@ -12,4 +12,4 @@ pub use client::{
     MemoryDevice, Process, ScriptName, ScriptRunResult, ScriptStatus, Service, SmartData,
 };
 pub use magpie_types as types;
-pub use shim::{set_fatal_handler, ENV_MAGPIE_PATH};
+pub use shim::{magpie_executable, set_fatal_handler, ENV_MAGPIE_PATH};

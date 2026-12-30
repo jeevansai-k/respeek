@@ -159,6 +159,8 @@ export const api = {
   setupScriptRun: (revert: boolean) => call<void>("setup_script_run", { revert }),
   setupScriptOpen: () => call<void>("setup_script_open"),
   finishFirstRun: () => call<void>("finish_first_run"),
+  fatalError: () => call<string | null>("fatal_error"),
+  uiReady: () => call<void>("ui_ready"),
   quit: () => call<void>("quit"),
 };
 
