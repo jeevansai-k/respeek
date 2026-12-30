@@ -25,6 +25,8 @@ Usage: respeek [option]
 const CONNECTED: u8 = 1;
 const READY: u8 = 2;
 
+/// The window opens by then even if the page is still loading.
+const SHOW_DEADLINE: Duration = Duration::from_secs(3);
 const UI_DEADLINE: Duration = Duration::from_secs(20);
 const SMOKE_DEADLINE: Duration = Duration::from_secs(45);
 
@@ -197,8 +199,18 @@ pub fn request_quit() {
 
 // ----- UI progress -------------------------------------------------------------------------------
 
+/// The window starts hidden and opens here, once the page has something to show. Opened any earlier,
+/// WebKitGTK tries to paint a page that does not exist yet and blocks for half a second.
+fn show_window() {
+    if let Some(window) = APP.get().and_then(|app| app.get_webview_window("main")) {
+        let _ = window.show();
+        log::info!(target: "respeek::startup", "window opened after {} ms", elapsed_ms());
+    }
+}
+
 pub fn ui_connected() {
     if STAGE.fetch_max(CONNECTED, Ordering::Relaxed) < CONNECTED {
+        show_window();
         log::info!(target: "respeek::startup", "interface loaded after {} ms", elapsed_ms());
     }
 }
@@ -219,9 +231,14 @@ fn watch_ui() {
     let smoke = SMOKE_TEST.load(Ordering::Relaxed);
     let (goal, deadline) = if smoke { (READY, SMOKE_DEADLINE) } else { (CONNECTED, UI_DEADLINE) };
     let started = Instant::now();
+    let mut shown = false;
     while started.elapsed() < deadline {
         if STAGE.load(Ordering::Relaxed) >= goal {
             return;
+        }
+        if !shown && started.elapsed() > SHOW_DEADLINE {
+            shown = true;
+            show_window();
         }
         std::thread::sleep(Duration::from_millis(100));
     }
