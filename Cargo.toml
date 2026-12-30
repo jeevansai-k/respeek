@@ -12,3 +12,4 @@ license = "GPL-3.0-or-later"
 opt-level = 3
 codegen-units = 1
 lto = "thin"
+strip = "symbols"

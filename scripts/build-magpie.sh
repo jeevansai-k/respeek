@@ -11,6 +11,8 @@ git submodule update --init --recursive >/dev/null
 if [[ "$PROFILE" == "release" ]]; then cargo build --locked --release; else cargo build --locked; fi
 
 install -Dm755 "target/$PROFILE/magpie" "$ROOT/src-tauri/binaries/respeek-magpie-$TRIPLE"
+# Symbols are 40 % of the file. Magpie links with --emit-relocs, which rules out Cargo's own `strip`.
+if [[ "$PROFILE" == "release" ]]; then strip "$ROOT/src-tauri/binaries/respeek-magpie-$TRIPLE"; fi
 
 python3 platform-linux/hwdb/generate_hwdb.py --output "$ROOT/src-tauri/resources" \
   platform-linux/hwdb/20-pci-vendor-model.hwdb \
