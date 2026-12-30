@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Launch the real app and check that it opens, shows live data, and explains itself when it can't.
+#
+#   ./scripts/smoke-test.sh [path/to/respeek]     (default: target/release/respeek)
+#
+# Uses the current display, or a virtual one from `xvfb-run` when there is none or when
+# SMOKE_HEADLESS=1. Settings and caches go to a temporary folder and the app gets a message bus of
+# its own, so your settings and a Respeek you have open are never touched.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$(realpath "${1:-$ROOT/target/release/respeek}")"
+[[ -x "$BIN" ]] || { echo "smoke-test: no program at $BIN" >&2; exit 1; }
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+export XDG_CONFIG_HOME="$TMP/config" XDG_DATA_HOME="$TMP/data" XDG_CACHE_HOME="$TMP/cache"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+
+# A bare session bus. The default one would also start portals and a keyring, which can stall GTK.
+cat > "$TMP/bus.conf" <<'BUS'
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+BUS
+command -v dbus-run-session >/dev/null || { echo "smoke-test: dbus-run-session is needed (package dbus)" >&2; exit 1; }
+RUN=(timeout --kill-after=5 60 dbus-run-session --config-file="$TMP/bus.conf" --)
+if [[ "${SMOKE_HEADLESS:-}" == 1 || ( -z "${WAYLAND_DISPLAY:-}" && -z "${DISPLAY:-}" ) ]]; then
+  command -v xvfb-run >/dev/null || { echo "smoke-test: xvfb-run is needed without a display" >&2; exit 1; }
+  unset WAYLAND_DISPLAY DISPLAY
+  export GDK_BACKEND=x11
+  RUN+=(xvfb-run -a -s "-screen 0 1280x800x24")
+fi
+
+fail() { echo "FAIL  $1" >&2; sed 's/^/      /' "$TMP/out" >&2; exit 1; }
+
+"$BIN" --version >"$TMP/out" 2>&1 || fail "--version"
+echo "ok    $(cat "$TMP/out")"
+
+"${RUN[@]}" "$BIN" --smoke-test >"$TMP/out" 2>&1 || fail "the app did not open and show live data"
+grep -q "smoke test: ok" "$TMP/out" || fail "the app exited without reporting live data"
+echo "ok    $(grep "smoke test: ok" "$TMP/out")"
+
+# A missing collector must end in a clear message, not in silence or a hang.
+if RESPEEK_MAGPIE_PATH="$TMP/no-such-magpie" "${RUN[@]}" "$BIN" --smoke-test >"$TMP/out" 2>&1; then
+  fail "a missing collector went unnoticed"
+fi
+grep -q "could not start its data collector" "$TMP/out" || fail "a missing collector is not explained"
+echo "ok    a missing collector is reported clearly"
+
+# So must a collector that starts and then keeps crashing.
+printf '#!/bin/sh\nexit 127\n' > "$TMP/crashing-magpie" && chmod +x "$TMP/crashing-magpie"
+if RESPEEK_MAGPIE_PATH="$TMP/crashing-magpie" "${RUN[@]}" "$BIN" --smoke-test >"$TMP/out" 2>&1; then
+  fail "a crashing collector went unnoticed"
+fi
+grep -q "keeps stopping" "$TMP/out" || fail "a crashing collector is not explained"
+echo "ok    a crashing collector is reported clearly"
+
+# Opening Respeek again must leave the running copy alone.
+cat > "$TMP/twice" <<'TWICE'
+"$1" & first=$!
+sleep "$2"
+"$1"; second=$?
+sleep 2
+kill -0 "$first" 2>/dev/null || { echo "the running copy died"; exit 1; }
+kill "$first"
+[ "$second" = 0 ] || { echo "the second launch exited with $second"; exit 1; }
+TWICE
+for gap in 0.2 4; do
+  "${RUN[@]}" bash "$TMP/twice" "$BIN" "$gap" >"$TMP/out" 2>&1 || fail "launching twice, ${gap}s apart"
+done
+echo "ok    launching twice keeps the first window open"
