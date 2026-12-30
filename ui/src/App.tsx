@@ -141,6 +141,18 @@ export default function App() {
     requestAnimationFrame(() => requestAnimationFrame(() => api.uiReady()));
   }, [hasData]);
 
+  // Lets the styles drop motion nobody is looking at while another window has the focus.
+  useEffect(() => {
+    const update = () => document.documentElement.toggleAttribute("data-background", !document.hasFocus());
+    update();
+    window.addEventListener("focus", update);
+    window.addEventListener("blur", update);
+    return () => {
+      window.removeEventListener("focus", update);
+      window.removeEventListener("blur", update);
+    };
+  }, []);
+
   // Theme, accent and transparency preferences → <html> attributes.
   useEffect(() => {
     if (!snap) return;

@@ -25,6 +25,34 @@ function hexA(color: string, a: number) {
   return c;
 }
 
+const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
+const highContrast = window.matchMedia("(prefers-contrast: more)");
+const colors = new Map<string, string>();
+let colorsFor = "";
+
+/** A theme colour, read once per theme: asking the browser on every draw forces a style pass. */
+function themeColor(name: string) {
+  const root = document.documentElement;
+  const theme = [root.dataset.theme, root.dataset.accent, root.dataset.solid, darkMode.matches, highContrast.matches].join();
+  if (theme !== colorsFor) {
+    colors.clear();
+    colorsFor = theme;
+  }
+  let c = colors.get(name);
+  if (c === undefined) {
+    c = getComputedStyle(root).getPropertyValue(name);
+    colors.set(name, c);
+  }
+  return c;
+}
+
+/**
+ * Whether graphs glide between samples or step once per sample. Up to 0.1.0 each glide was cancelled
+ * one frame after it started, so graphs have always stepped, whatever `sliding_graphs` said. Gliding
+ * for real costs about 5 % of a core; PERF_REPORT.md has the numbers.
+ */
+const PLAY_SLIDE = false;
+
 /**
  * Canvas time-series renderer. Values arrive already normalized (0..1) from the core.
  *
@@ -36,36 +64,81 @@ function hexA(color: string, a: number) {
 export function Graph({ series, sliding = true, smooth = true, grid = true, spark = false, className }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawnOnce = useRef(false);
-  const seriesRef = useRef(series);
-  seriesRef.current = series;
+  const view = useRef({ w: 0, h: 0, visible: true, stale: false, ready: false });
+  const drawRef = useRef<(animate: boolean) => void>(() => undefined);
+  const animRef = useRef<Animation | null>(null);
   const interval = useUi((s) => s.snap?.interval_ms ?? 1000);
   const seq = useUi((s) => s.snap?.seq ?? 0);
 
+  // The observers live as long as the graph. They keep the size and visibility at hand, so a tick
+  // never has to measure the page: with a dozen graphs that meant a dozen forced layouts.
   useEffect(() => {
-    const wrap = wrapRef.current;
+    const wrap = wrapRef.current!;
+    const v = view.current;
+    let raf = 0;
+    const redraw = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (v.visible) drawRef.current(false);
+        else v.stale = true;
+      });
+    };
+    // Off-screen graphs (scrolled away, long sidebars) skip their redraw entirely.
+    const io = new IntersectionObserver(([e]) => {
+      v.visible = e.isIntersecting;
+      if (v.visible && v.stale) {
+        v.stale = false;
+        drawRef.current(false);
+      }
+    });
+    io.observe(wrap);
+    const ro = new ResizeObserver(() => {
+      v.w = wrap.clientWidth;
+      v.h = wrap.clientHeight;
+      if (v.ready) redraw();
+    });
+    ro.observe(wrap);
+    darkMode.addEventListener("change", redraw);
+    // First draw of a freshly mounted graph waits two frames so a page's slide-in starts
+    // painting immediately; later ticks draw synchronously.
+    let first = requestAnimationFrame(() => {
+      first = requestAnimationFrame(() => {
+        v.ready = true;
+        if (v.visible) drawRef.current(true);
+        else v.stale = true;
+      });
+    });
+    return () => {
+      v.ready = false;
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      ro.disconnect();
+      darkMode.removeEventListener("change", redraw);
+      animRef.current?.cancel();
+    };
+  }, []);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
-    if (!wrap || !canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const cs = getComputedStyle(canvas);
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const v = view.current;
     const slide = sliding && !spark && !prefersReducedMotion();
-    let anim: Animation | null = null;
 
     const draw = (animate: boolean) => {
-      const list = seriesRef.current;
-      const n = list[0]?.values.length ?? 0;
-      const W = wrap.clientWidth;
-      const H = wrap.clientHeight;
+      const n = series[0]?.values.length ?? 0;
+      const W = v.w;
+      const H = v.h;
       if (W === 0 || H === 0 || n < 3) return;
       const step = slide ? W / (n - 2) : W / (n - 1);
       const CW = slide ? W + step : W;
       const dpr = window.devicePixelRatio || 1;
-      canvas.style.width = `${CW}px`;
-      canvas.style.height = `${H}px`;
       if (canvas.width !== Math.round(CW * dpr) || canvas.height !== Math.round(H * dpr)) {
         canvas.width = Math.round(CW * dpr);
         canvas.height = Math.round(H * dpr);
+        canvas.style.width = `${CW}px`;
+        canvas.style.height = `${H}px`;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, CW, H);
@@ -77,7 +150,7 @@ export function Graph({ series, sliding = true, smooth = true, grid = true, spar
       const yAt = (v: number) => pad + h - Math.max(0, Math.min(1, v)) * h;
 
       if (grid && !spark) {
-        ctx.strokeStyle = cs.getPropertyValue("--separator");
+        ctx.strokeStyle = themeColor("--separator");
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (const f of [0.25, 0.5, 0.75]) {
@@ -113,9 +186,9 @@ export function Graph({ series, sliding = true, smooth = true, grid = true, spar
       };
 
       // Solid series on top of dashed comparisons.
-      const ordered = [...list].sort((a, b) => Number(b.dashed) - Number(a.dashed));
+      const ordered = [...series].sort((a, b) => Number(b.dashed) - Number(a.dashed));
       for (const s of ordered) {
-        const color = cs.getPropertyValue(`--tint-${s.tint}`) || "#007aff";
+        const color = themeColor(`--tint-${s.tint}`) || "#007aff";
         if (!s.dashed) {
           trace(s.values);
           ctx.lineTo(xAt(n - 1), H);
@@ -152,10 +225,10 @@ export function Graph({ series, sliding = true, smooth = true, grid = true, spar
         }
       }
 
-      anim?.cancel();
-      anim = null;
-      if (slide && animate) {
-        anim = canvas.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-step}px)` }], {
+      animRef.current?.cancel();
+      animRef.current = null;
+      if (PLAY_SLIDE && slide && animate) {
+        animRef.current = canvas.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-step}px)` }], {
           duration: interval,
           easing: "linear",
           fill: "forwards",
@@ -167,54 +240,10 @@ export function Graph({ series, sliding = true, smooth = true, grid = true, spar
       }
     };
 
-    // Off-screen graphs (scrolled away, long sidebars) skip their redraw entirely.
-    let visible = true;
-    let stale = false;
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible && stale) {
-        stale = false;
-        draw(false);
-      }
-    });
-    io.observe(wrap);
-    const r = wrap.getBoundingClientRect();
-    const onScreen = r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
-    // First draw of a freshly mounted graph waits two frames so a page's slide-in starts
-    // painting immediately; later ticks draw synchronously.
-    let firstRaf = 0;
-    if (!onScreen) stale = true;
-    else if (drawnOnce.current) draw(true);
-    else {
-      firstRaf = requestAnimationFrame(() => {
-        firstRaf = requestAnimationFrame(() => {
-          drawnOnce.current = true;
-          draw(true);
-        });
-      });
-    }
-
-    let resizeRaf = 0;
-    const ro = new ResizeObserver(() => {
-      if (!visible) {
-        stale = true;
-        return;
-      }
-      cancelAnimationFrame(resizeRaf);
-      resizeRaf = requestAnimationFrame(() => draw(false));
-    });
-    ro.observe(wrap);
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const redraw = () => requestAnimationFrame(() => draw(false));
-    mq.addEventListener("change", redraw);
-    return () => {
-      anim?.cancel();
-      cancelAnimationFrame(firstRaf);
-      io.disconnect();
-      cancelAnimationFrame(resizeRaf);
-      ro.disconnect();
-      mq.removeEventListener("change", redraw);
-    };
+    drawRef.current = draw;
+    if (!v.ready) return;
+    if (v.visible) draw(true);
+    else v.stale = true;
   }, [series, seq, interval, sliding, smooth, grid, spark]);
 
   return (
