@@ -14,7 +14,7 @@ A fluid, glass-clear system monitor with Apple-grade motion, built on a Rust cor
   <img alt="Shell" src="https://img.shields.io/badge/shell-Tauri%202-24c8db?style=flat-square&logo=tauri&logoColor=white" />
   <img alt="UI" src="https://img.shields.io/badge/UI-React%20%2B%20Motion-8b5cf6?style=flat-square&logo=react&logoColor=white" />
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--or--later-34c759?style=flat-square" />
-  <img alt="Version" src="https://img.shields.io/badge/version-0.1.0-0a84ff?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.1.1-0a84ff?style=flat-square" />
 </p>
 
 <a href="media/respeek-launch.mp4">
@@ -99,19 +99,19 @@ Under the hood, a battle-tested Rust data engine — the **Magpie** gatherer and
 
 ## 📦 Install
 
-Grab the latest build from **[Releases](https://github.com/jeevansai-k/respeek/releases/latest)**.
+Grab the latest build from **[Releases](https://github.com/jeevansai-k/respeek/releases/latest)**. It needs a 64-bit Intel or AMD computer with Ubuntu 24.04, Debian 13, Fedora 40 or anything newer (glibc 2.38+).
 
 **Debian / Ubuntu / Pop!_OS** (`.deb`)
 
 ```bash
-sudo apt install ./Respeek_0.1.0_amd64.deb
+sudo apt install ./Respeek_0.1.1_amd64.deb
 ```
 
-**Any x86-64 distribution** (AppImage)
+**Fedora, Arch and other x86-64 distributions** (AppImage)
 
 ```bash
-chmod +x Respeek_0.1.0_amd64.AppImage
-./Respeek_0.1.0_amd64.AppImage
+chmod +x Respeek_0.1.1_amd64.AppImage
+./Respeek_0.1.1_amd64.AppImage
 ```
 
 > The package ships the Magpie gatherer as a sidecar and its hardware-name database, so device names resolve out of the box.

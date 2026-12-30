@@ -14,10 +14,9 @@ prints what is wrong. For a local build the program is `~/.local/lib/respeek/res
 **Cause.** The menu entry points at a program that no longer exists. Linux desktops hide or ignore such
 an entry without showing an error.
 
-This is what happened on 2026-12-16. `scripts/install-local.sh` used to write a menu entry that pointed
-straight into the checkout, at `target/release/respeek`. A disk cleaner (Sift's "purge", which removes
-`target/` and `node_modules/` from projects that have not changed for a week) deleted that folder, and
-the app with it. `cargo clean` has the same effect.
+Up to 0.1.0, `scripts/install-local.sh` wrote a menu entry that pointed straight into the checkout, at
+`target/release/respeek`. `cargo clean`, or a disk cleaner that removes old `target/` folders, then
+deleted the app along with the build output.
 
 **Check.**
 
@@ -27,7 +26,7 @@ grep ^Exec= ~/.local/share/applications/io.respeek.Respeek.desktop
 
 If the file named there is missing, this is the problem.
 
-**Fix.** Build and install again (see below). `install-local.sh` now copies the program to
+**Fix.** Build and install again (see below). Since 0.1.1, `install-local.sh` copies the program to
 `~/.local/lib/respeek`, which `cargo clean` and project cleaners don't touch.
 
 ## Respeek vanishes when it is opened a second time
@@ -36,7 +35,7 @@ If the file named there is missing, this is the problem.
 running copy with `a webview with label "main" already exists`. The second copy exited silently, so no
 window was left.
 
-**Fix.** Fixed after 0.1.0: a second launch now brings the open window forward.
+**Fix.** Fixed in 0.1.1: a second launch now brings the open window forward.
 
 ## "Respeek could not start its data collector"
 

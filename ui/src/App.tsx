@@ -9,6 +9,7 @@ import { DeviceView, OverviewView } from "./pages/Performance";
 import { TablePage } from "./pages/TablePage";
 import { SheetHost } from "./sheets/Sheets";
 import { useUi } from "./store";
+import logo from "./assets/respeek.svg";
 
 /** Order index of the current view, so page transitions move in the sidebar's direction. */
 function viewKey(s: Snapshot): { key: string; index: number; tint: Tint } {
@@ -226,7 +227,7 @@ export default function App() {
     return (
       <div className="window booting">
         <div className="boot">
-          <img src="/respeek.svg" width={84} height={84} alt="" />
+          <img src={logo} width={84} height={84} alt="" />
           <span className="spinner" />
         </div>
       </div>

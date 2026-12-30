@@ -3173,7 +3173,7 @@ dependencies = [
 
 [[package]]
 name = "respeek"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "env_logger",
  "gtk",
@@ -3187,7 +3187,7 @@ dependencies = [
 
 [[package]]
 name = "respeek-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arrayvec",
  "base64 0.22.1",

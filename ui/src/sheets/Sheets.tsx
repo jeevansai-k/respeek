@@ -10,6 +10,7 @@ import { useUi, type SheetState } from "../store";
 import { Loading, Sheet } from "./Sheet";
 import { Preferences } from "./Preferences";
 import logo from "../assets/respeek.svg";
+import { version } from "../../../package.json";
 
 function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
   const [v, setV] = useState<T | undefined>(undefined);
@@ -209,7 +210,7 @@ function AboutSystemSheet() {
 
 function AboutSheet() {
   return (
-    <Sheet width={420} title="Respeek" subtitle="Version 0.1.0" icon={<img src={logo} width={44} height={44} alt="" />}>
+    <Sheet width={420} title="Respeek" subtitle={`Version ${version}`} icon={<img src={logo} width={44} height={44} alt="" />}>
       <p className="about-text">A fluid, glass-clear system monitor for Linux.</p>
       <p className="about-text muted">Free software licensed under the GNU GPL v3 or later.</p>
     </Sheet>
