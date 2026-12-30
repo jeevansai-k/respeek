@@ -124,12 +124,11 @@ chmod +x Respeek_0.1.0_amd64.AppImage
 <summary><b>1 · System dependencies (Debian / Ubuntu / Pop!_OS)</b></summary>
 
 ```bash
-sudo apt install -y build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev \
+sudo apt install -y build-essential cmake pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev \
   librsvg2-dev libudev-dev libsystemd-dev libdbus-1-dev libgbm-dev libdrm-dev libxdo-dev
-cargo install tauri-cli --version "^2"
 ```
 
-Needs a recent stable **Rust** (tested with 1.100) and **Node** (tested with 22).
+Needs [rustup](https://rustup.rs) and **Node** 22. The exact Rust version is pinned in `rust-toolchain.toml` and installed on first use.
 </details>
 
 <details open>
@@ -138,10 +137,10 @@ Needs a recent stable **Rust** (tested with 1.100) and **Node** (tested with 22)
 ```bash
 git clone --recursive https://github.com/jeevansai-k/respeek
 cd respeek
-npm install
+npm ci                        # exactly the locked versions
 ./scripts/build-magpie.sh     # builds the Magpie sidecar + hw.db
-cargo tauri dev               # run with hot reload
-cargo tauri build             # .deb + AppImage → target/release/bundle/
+npm run tauri dev             # run with hot reload
+npm run tauri build           # .deb + AppImage → target/release/bundle/
 ```
 </details>
 
@@ -149,10 +148,10 @@ cargo tauri build             # .deb + AppImage → target/release/bundle/
 <summary><b>3 · Use a local build day-to-day (menu entry + dock icon)</b></summary>
 
 ```bash
-cargo tauri build --no-bundle && ./scripts/install-local.sh
+npm run tauri -- build --no-bundle && ./scripts/install-local.sh
 ```
 
-This installs `io.respeek.Respeek.desktop` and hicolor icons into `~/.local/share`. The window's GTK app id matches, so COSMIC, GNOME and KDE show the Respeek icon in the dock.
+This copies the program to `~/.local/lib/respeek`, so cleaning the checkout doesn't remove the app, and installs `io.respeek.Respeek.desktop` and hicolor icons into `~/.local/share`. The window's GTK app id matches, so COSMIC, GNOME and KDE show the Respeek icon in the dock.
 </details>
 
 ---
@@ -246,7 +245,7 @@ Measured on an i7-13650HX laptop (Intel UHD + RTX 3050), release build, 1-second
 Reproduce the frame-timing numbers in the real WebKitGTK window:
 
 ```bash
-VITE_PERF_TOUR=1 cargo tauri dev   # look for [perf] lines in the terminal
+VITE_PERF_TOUR=1 npm run tauri dev  # look for [perf] lines in the terminal
 ```
 </details>
 
@@ -283,6 +282,7 @@ Settings live in `~/.config/respeek/settings.toml` and are editable from **Prefe
 ```bash
 cargo test -p respeek-core                                   # core unit tests
 npm run typecheck                                            # UI types
+./scripts/smoke-test.sh                                      # open the built app and check it works
 npm run dev                                                  # UI only, with a fixture backend at :1420
 cargo run -p respeek-core --bin respeek-dump -- apps         # live snapshot as JSON
 ```
@@ -292,6 +292,8 @@ The browser-only fixture backend (`ui/src/dev/mock.ts`) lets you iterate on layo
 ---
 
 ## 🩺 Troubleshooting
+
+Run `respeek --check` first: it prints what is missing. [TROUBLESHOOTING.md](TROUBLESHOOTING.md) covers launch problems in detail.
 
 <details>
 <summary><b>The window is blank</b></summary>
