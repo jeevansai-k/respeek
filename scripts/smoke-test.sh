@@ -63,17 +63,29 @@ fi
 grep -q "keeps stopping" "$TMP/out" || fail "a crashing collector is not explained"
 echo "ok    a crashing collector is reported clearly"
 
-# Opening Respeek again must leave the running copy alone.
+# Opening Respeek again must leave exactly one copy running. Which one is a race when both start at
+# nearly the same time.
 cat > "$TMP/twice" <<'TWICE'
-"$1" & first=$!
+"$1" & a=$!
 sleep "$2"
-"$1"; second=$?
+"$1" & b=$!
+for _ in $(seq 100); do
+  kill -0 $a 2>/dev/null && kill -0 $b 2>/dev/null || break
+  sleep 0.1
+done
 sleep 2
-kill -0 "$first" 2>/dev/null || { echo "the running copy died"; exit 1; }
-kill "$first"
-[ "$second" = 0 ] || { echo "the second launch exited with $second"; exit 1; }
+running=0
+for copy in $a $b; do
+  if kill -0 $copy 2>/dev/null; then
+    running=$((running + 1))
+    kill $copy
+  else
+    wait $copy || { echo "a copy exited with $?"; exit 1; }
+  fi
+done
+[ $running = 1 ] || { echo "$running copies are running instead of 1"; exit 1; }
 TWICE
 for gap in 0.2 4; do
   "${RUN[@]}" bash "$TMP/twice" "$BIN" "$gap" >"$TMP/out" 2>&1 || fail "launching twice, ${gap}s apart"
 done
-echo "ok    launching twice keeps the first window open"
+echo "ok    launching twice leaves one window open"
