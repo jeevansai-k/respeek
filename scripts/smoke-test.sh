@@ -48,6 +48,15 @@ echo "ok    $(cat "$TMP/out")"
 grep -q "smoke test: ok" "$TMP/out" || fail "the app exited without reporting live data"
 echo "ok    $(grep "smoke test: ok" "$TMP/out")"
 
+# Opening a maximized window must not overwrite the size it goes back to. (Without a window manager,
+# as under Xvfb, nothing gets maximized and this passes trivially.)
+mkdir -p "$XDG_CONFIG_HOME/respeek"
+printf 'window_width = 811\nwindow_height = 522\nis_maximized = true\nfirst_time_running = false\n' > "$XDG_CONFIG_HOME/respeek/settings.toml"
+"${RUN[@]}" timeout 5 "$BIN" >"$TMP/out" 2>&1 || true
+grep -E '^(window_|is_max)' "$XDG_CONFIG_HOME/respeek/settings.toml" > "$TMP/saved"
+[[ "$(tr -d '\n' < "$TMP/saved")" == "window_width = 811window_height = 522is_maximized = true" ]] || { cp "$TMP/saved" "$TMP/out"; fail "opening a maximized window changed the saved size"; }
+echo "ok    the saved window size survives opening maximized"
+
 # A missing collector must end in a clear message, not in silence or a hang.
 if RESPEEK_MAGPIE_PATH="$TMP/no-such-magpie" "${RUN[@]}" "$BIN" --smoke-test >"$TMP/out" 2>&1; then
   fail "a missing collector went unnoticed"

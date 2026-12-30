@@ -36,6 +36,7 @@ static SMOKE_TEST: AtomicBool = AtomicBool::new(false);
 static QUIT_REQUESTED: AtomicBool = AtomicBool::new(false);
 static FATAL: Mutex<Option<String>> = Mutex::new(None);
 static APP: OnceLock<AppHandle> = OnceLock::new();
+static OPENED: OnceLock<Instant> = OnceLock::new();
 
 /// Handle the command line, make sure there is a display, and start watching the UI.
 /// Exits the process when there is nothing more to do.
@@ -203,9 +204,16 @@ pub fn request_quit() {
 /// WebKitGTK tries to paint a page that does not exist yet and blocks for half a second.
 fn show_window() {
     if let Some(window) = APP.get().and_then(|app| app.get_webview_window("main")) {
+        OPENED.get_or_init(Instant::now);
         let _ = window.show();
         log::info!(target: "respeek::startup", "window opened after {} ms", elapsed_ms());
     }
+}
+
+/// False while the desktop is still placing the new window. A maximized window reports its full size
+/// a moment before it reports being maximized, so a size seen now must not be saved.
+pub fn window_settled() -> bool {
+    OPENED.get().is_some_and(|t| t.elapsed() > Duration::from_secs(1))
 }
 
 pub fn ui_connected() {

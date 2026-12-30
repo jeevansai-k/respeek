@@ -259,7 +259,7 @@ pub fn run() {
         .on_window_event(|window, event| {
             let state = window.state::<AppState>();
             match event {
-                WindowEvent::Resized(size) => {
+                WindowEvent::Resized(size) if startup::window_settled() => {
                     if let Ok(scale) = window.scale_factor() {
                         let logical = size.to_logical::<f64>(scale);
                         let maximized = window.is_maximized().unwrap_or(false);
