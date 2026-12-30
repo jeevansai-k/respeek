@@ -4,7 +4,7 @@
  */
 
 use std::num::NonZeroU32;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -114,7 +114,8 @@ struct Inner {
     wake: (Mutex<bool>, Condvar),
     running: AtomicBool,
     paused: AtomicBool,
-    last_settings_save: AtomicU64,
+    /// The window geometry changed since the settings were last saved.
+    geometry_dirty: AtomicBool,
 }
 
 #[derive(Clone)]
@@ -154,7 +155,7 @@ impl Engine {
             wake: (Mutex::new(false), Condvar::new()),
             running: AtomicBool::new(true),
             paused: AtomicBool::new(false),
-            last_settings_save: AtomicU64::new(0),
+            geometry_dirty: AtomicBool::new(false),
         });
 
         let thread_inner = inner.clone();
@@ -382,16 +383,15 @@ impl Engine {
         s
     }
 
-    /// Persist window geometry; throttled so resize storms don't hammer the disk.
+    /// Remember the window geometry. The sampler saves it with its next tick, so that dragging a
+    /// window edge doesn't write the file for every step.
     pub fn save_window(&self, width: i32, height: i32, maximized: bool) {
         let mut d = self.data();
         d.settings.window_width = width;
         d.settings.window_height = height;
         d.settings.is_maximized = maximized;
         d.settings.sanitize();
-        let now = Instant::now().elapsed().as_secs();
-        self.inner.last_settings_save.store(now, Ordering::Relaxed);
-        let _ = d.settings.save();
+        self.inner.geometry_dirty.store(true, Ordering::Relaxed);
     }
 
     // ----- actions ---------------------------------------------------------------------------
@@ -624,6 +624,11 @@ fn sampler(inner: Arc<Inner>) {
                 build_snapshot(&d, false)
             };
             (inner.sink)(&snap);
+        }
+
+        if inner.geometry_dirty.swap(false, Ordering::Relaxed) {
+            let settings = inner.data.lock().unwrap_or_else(|e| e.into_inner()).settings.clone();
+            let _ = settings.save();
         }
 
         // Sleep until the next tick or an explicit wake-up.
