@@ -242,6 +242,8 @@ Measured on an i7-13650HX laptop (Intel UHD + RTX 3050), release build, 1-second
 - **Compositor-only motion** — page transitions animate only `transform` and `opacity`; the ambient tint cross-fades pre-painted layers.
 - **Memoized rows, isolated sidebar** — ticks re-render only what changed.
 
+[PERF_REPORT.md](PERF_REPORT.md) has startup, CPU and memory numbers and how to measure them (`./scripts/perf.py`).
+
 Reproduce the frame-timing numbers in the real WebKitGTK window:
 
 ```bash
